@@ -69,3 +69,19 @@ resource "helm_release" "cnpg" {
 #     kubectl -n cnpg-system get pods
 #     kubectl get crd | grep cnpg
 # ---------------------------------------------------------------------
+# ---------------------------------------------------------------------
+# ArgoCD: GitOps. Vigila el repositorio y aplica k8s/ en el clúster.
+# Equivale a:
+#   helm install argocd argo/argo-cd --version X.Y.Z \
+#     --namespace argocd --create-namespace --wait
+# ---------------------------------------------------------------------
+resource "helm_release" "argocd" {
+  name             = "argocd"
+  repository       = "https://argoproj.github.io/argo-helm"
+  chart            = "argo-cd"
+  version          = "10.20.0" # la CHART VERSION de helm search
+  namespace        = "argocd"
+  create_namespace = true
+  wait             = true
+  timeout          = 600 # 10 min: son varios pods y la primera descarga tarda
+}
