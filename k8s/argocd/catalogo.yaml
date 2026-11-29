@@ -1,0 +1,24 @@
+apiVersion: argoproj.io/v1alpha1
+kind: Application
+metadata:
+  name: catalogo
+  namespace: argocd                  # las Applications viven en el namespace de ArgoCD
+spec:
+  project: default
+
+  # DE DÓNDE: tu repositorio (público, no necesita credenciales)
+  source:
+    repoURL: https://github.com/SergioOyarzun/plataforma-apis.git
+    targetRevision: main             # la rama a vigilar
+    path: k8s/catalogo               # la carpeta con deployment.yaml y service.yaml
+
+  # A DÓNDE: este mismo clúster, namespace apis
+  destination:
+    server: https://kubernetes.default.svc
+    namespace: apis
+
+  # CÓMO: sincronización automática
+  syncPolicy:
+    automated:
+      prune: true                    # si borras un YAML de Git, borra el objeto del clúster
+      selfHeal: true                 # si alguien cambia algo a mano, lo devuelve a lo que dice Git
