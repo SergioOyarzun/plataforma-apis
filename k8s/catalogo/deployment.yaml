@@ -22,7 +22,7 @@ spec:
         runAsUser: 10001    
       containers:
         - name: catalogo
-          image: ghcr.io/sergiooyarzun/catalogo:8e57fbe
+          image: ghcr.io/sergiooyarzun/catalogo:0dc19e7
           ports:
             - name: http
               containerPort: 8000
