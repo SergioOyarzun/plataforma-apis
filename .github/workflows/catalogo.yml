@@ -83,3 +83,37 @@ jobs:
         run: |
           docker push "$IMAGEN:$TAG"
           echo "Publicada: $IMAGEN:$TAG" >> "$GITHUB_STEP_SUMMARY"
+
+  # -------------------------------------------------------------------
+  # Job 3: promover (solo en main): abre un PR con el tag nuevo
+  # -------------------------------------------------------------------
+  promover:
+    needs: imagen                           # solo si la imagen se publicó
+    if: github.event_name == 'push'
+    runs-on: ubuntu-24.04
+    steps:
+      - name: Descargar el código
+        uses: actions/checkout@v5
+        with:
+          token: ${{ secrets.PR_TOKEN }}    # para poder subir la rama
+
+      - name: Cambiar el tag en deployment.yaml
+        run: |
+          TAG=${GITHUB_SHA::7}
+          echo "TAG=$TAG" >> "$GITHUB_ENV"
+          sed -i "s|image: ghcr.io/sergiooyarzun/catalogo:.*|image: ghcr.io/sergiooyarzun/catalogo:${TAG}|" k8s/catalogo/deployment.yaml
+          git diff
+
+      - name: Abrir el PR de promoción
+        env:
+          GH_TOKEN: ${{ secrets.PR_TOKEN }}  # gh usa este token
+        run: |
+          RAMA="promover/catalogo-$TAG"
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git switch -c "$RAMA"
+          git commit -am "Catálogo a la imagen $TAG"
+          git push -u origin "$RAMA"
+          gh pr create --base main --head "$RAMA" \
+            --title "Catálogo a la imagen $TAG" \
+            --body "PR automático: actualiza catálogo a la imagen del commit $TAG. Al hacer merge, ArgoCD la despliega."
